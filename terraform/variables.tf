@@ -29,3 +29,9 @@ variable "private_key_path" {
   type    = string
   default = "~/.ssh/stockroom"
 }
+
+variable "ssh_cidr" {
+  type        = string
+  default     = ""
+  description = "Who may reach SSH. Empty means the same as admin_cidr."
+}
