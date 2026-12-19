@@ -42,11 +42,11 @@ resource "aws_security_group" "stockroom" {
     cidr_blocks = ["0.0.0.0/0"]
   }
   ingress {
-    description = "SSH (your IP only)"
+    description = "SSH"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = [var.admin_cidr]
+    cidr_blocks = [var.ssh_cidr != "" ? var.ssh_cidr : var.admin_cidr]
   }
   ingress {
     description = "Kubernetes API (your IP only)"
