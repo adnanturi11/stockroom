@@ -33,4 +33,10 @@ jobs:
           \$K rollout status deployment/frontend --timeout=180s
           EOF
       - name: Smoke check the live site
-        run: curl -fsS "http://${{ secrets.EC2_HOST }}/api/stats"
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS "http://${{ secrets.EC2_HOST }}/api/stats" && exit 0
+            echo "not ready yet, retrying..."
+            sleep 5
+          done
+          exit 1
