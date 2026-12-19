@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stockroom</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Stockroom</h1>
+  <p>A three-tier demo: Nginx &rarr; Flask API &rarr; PostgreSQL</p>
+</header>
+<main>
+  <section class="stats" aria-label="Summary">
+    <div class="card"><span id="st-items">0</span><small>Products</small></div>
+    <div class="card"><span id="st-units">0</span><small>Units in stock</small></div>
+    <div class="card"><span id="st-value">0</span><small>Stock value</small></div>
+    <div class="card warn"><span id="st-low">0</span><small>Low stock (&lt; 5)</small></div>
+  </section>
+
+  <section class="panel">
+    <h2>Add a product</h2>
+    <form id="add-form">
+      <input id="f-name" placeholder="Name" required maxlength="80">
+      <input id="f-sku" placeholder="SKU" required maxlength="40">
+      <input id="f-qty" type="number" min="0" step="1" placeholder="Quantity" required>
+      <input id="f-price" type="number" min="0" step="0.01" placeholder="Price" required>
+      <button type="submit" id="f-add">Add</button>
+    </form>
+    <p id="msg" role="status"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Products</h2>
+    <table>
+      <thead><tr><th>Name</th><th>SKU</th><th>Qty</th><th>Price</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" hidden>No products yet. Add the first one above.</p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

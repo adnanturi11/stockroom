@@ -1,0 +1,36 @@
+name: CD
+
+# Runs after CI succeeds on main: tells the Kubernetes server to use the new images.
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+jobs:
+  deploy:
+    name: Deploy to k3s on AWS
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Prepare SSH
+        run: |
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+      - name: Roll out the new version
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          OWNER="${GITHUB_REPOSITORY_OWNER,,}"
+          ssh ubuntu@${{ secrets.EC2_HOST }} bash -s <<EOF
+          set -e
+          K="sudo k3s kubectl -n stockroom"
+          \$K set image deployment/backend  backend=ghcr.io/$OWNER/stockroom-backend:$SHA
+          \$K set image deployment/frontend frontend=ghcr.io/$OWNER/stockroom-frontend:$SHA
+          \$K rollout status deployment/backend  --timeout=180s
+          \$K rollout status deployment/frontend --timeout=180s
+          EOF
+      - name: Smoke check the live site
+        run: curl -fsS "http://${{ secrets.EC2_HOST }}/api/stats"

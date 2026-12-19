@@ -1,0 +1,75 @@
+# Tier 3: PostgreSQL with a persistent volume
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: stockroom
+type: Opaque
+stringData:
+  POSTGRES_USER: stockroom
+  POSTGRES_PASSWORD: ChangeMe-Stockroom-2026     # demo value; use a real secret store in production
+  POSTGRES_DB: stockroom
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: stockroom
+spec:
+  clusterIP: None            # headless: pods reach the database at postgres:5432
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: stockroom
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: postgres-secret
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 512Mi }
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi          # k3s provides this through its built-in local-path storage class
