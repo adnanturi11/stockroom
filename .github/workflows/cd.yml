@@ -36,7 +36,11 @@ jobs:
         run: |
           for i in $(seq 1 12); do
             curl -fsS "http://${{ secrets.EC2_HOST }}/api/stats" && exit 0
+<<<<<<< HEAD
             echo "not ready yet, retrying..."
+=======
+            echo "not ready yet, retry $i"
+>>>>>>> main
             sleep 5
           done
           exit 1
